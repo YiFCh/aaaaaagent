@@ -166,10 +166,29 @@ def check_shift(work, a, peer, other, codes):
             (Actor("mei", "N"), []),
         ]:
             expected = {"count": len(items), "codes": items}
+            result = work.dispatch(con, seat)
             require(
-                work.dispatch(con, seat) == expected,
-                "检查清单权限、状态、排序、空结果和输出字段。",
+                isinstance(result, dict) and set(result) == {"count", "codes"},
+                "dispatch 应返回只有 count 和 codes 的字典。",
             )
+            found = result["codes"]
+            require(
+                isinstance(found, list) and all(isinstance(x, str) for x in found),
+                "codes 要放字符串列表，注意 fetchall 返回的是多行字典。",
+            )
+            require(
+                type(result["count"]) is int and result["count"] == len(found),
+                "count 应是本次清单的实际条数。",
+            )
+            require(
+                all(x in codes for x in found),
+                "换一批订单后返回了无关单号，请从传入连接查询。",
+            )
+            require(codes[1] not in found, "混入运输中的订单，请核对状态条件。")
+            require(
+                sorted(found) == items, "清单多单或漏单，检查负责人、门店和空清单处理。"
+            )
+            require(found == items, "单号正确，但文本排序与要求不符。")
             with login(client, seat.user_id) as headers:
                 r = client.get(
                     path,

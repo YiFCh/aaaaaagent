@@ -194,6 +194,15 @@ python -m lesson01 web
 | 点「退出换人」，Mei 查 `D41` 和 `Z404` | 两次都拒绝，回复字段完全一样 |
 | Lin 和 Yan 分别查 `A7` | 分别是未发货、运输中 |
 
+<details>
+<summary>对照实测截图，确认自己打开的是学生接口</summary>
+
+![第一章查单台，Lin 使用自己的订单接口查询小写 d41](desk.png)
+
+</details>
+
+如果浏览器提示「尚未注册」，先确认 `order` 的装饰器写在函数上方，路径没有第二个 `/api`。若出现 422，检查是否漏写 `Depends(actor)`，导致 FastAPI 把 `a` 当成必填查询参数。500 时先看运行 `web` 的终端，从最后一处指向 `orders.py` 的行号开始查。
+
 回到终端按 Ctrl+C。每次改动后重新运行 `web` 才会加载新代码。**在这里停也可以**，代码保留在本地。下次先跑 `start`，再跑 `check` 即可回到这个断点。
 
 ### 它怎么接回旗舰 Agent？
@@ -244,7 +253,7 @@ python -c "from lesson01.orders import observe_rows; observe_rows()"
 
 - 自己实现 `dispatch(con, a)`。使用传入的连接和已验证的身份。返回字典，`count` 是整数，`codes` 是按单号文本升序排列的字符串列表。只含状态正好为「未发货」的记录。没有记录时仍返回相同结构。
 - 自己注册 `GET /api/dispatch`。它不接收订单号，也不接收坐席和门店参数。仿照第三块取得可信身份，仿照第二块打开连接，再调用你自己的函数。
-- 先预判 Lin、Mei 和 Yan 的结果。样本中 Lin 有 `A7`，Mei 没有待发货单，Yan 虽然也有 `A7`，但已经在路上。清单里绝不能出现 `D41`。
+- 先预判 Lin、Mei 和 Yan 的结果。样本中 Lin 有 `A7`，Mei 没有待发货单，Yan 虽然也有 `A7`，但已经在路上。清单里绝不能出现 `D41`。页面里 Lin 的结果应是 `{"count": 1, "codes": ["A7"]}`，空清单应是 `{"count": 0, "codes": []}`。
 
 ```powershell
 python -m lesson01 shift
