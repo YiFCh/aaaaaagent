@@ -1,0 +1,22 @@
+Python 3.12.16
+                                                  version                                                  
+-----------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+(1 row)
+
+.....Captured Langfuse OTLP span names: ['aftersales-agent', 'clarify', 'logistics', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket', 'ticket-confirm']
+..Actual run.py + HTTP UI/login/agent smoke passed
+.
+=============================== warnings summary ===============================
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 7.70s
+ extversion 
+------------
+ 0.6.2
+(1 row)
+
+PASS UI JavaScript syntax
+
+Scope: real PostgreSQL 16.2 and pgvector 0.6.2; actual LangChain, OpenAI-compatible Chat/Embedding SDK and Langfuse SDK 4.18.0 connected only to isolated loopback test servers. No paid external API or real Langfuse instance used. PostgreSQL 17 Compose image startup, Docker build, Windows/Python 3.14, real Qwen and live learner acceptance remain unverified.
