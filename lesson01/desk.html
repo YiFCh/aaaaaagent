@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单查询 · 第一章</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193945;background:#eff4f3;font:16px/1.7 system-ui,sans-serif}
+main{max-width:710px;margin:8vh auto;padding:20px}
+section{padding:clamp(16px,4vw,36px);border-radius:16px;background:white;border:1px solid #d2dedb}
+h1{margin:8px 0;font-size:28px}small{color:#486369}
+label{display:block;margin:12px 0}input,select,button{font:inherit;padding:9px;border:1px solid #bcceca;border-radius:7px;width:100%}
+button{background:#076959;color:white;cursor:pointer;border:none;margin-top:10px}
+pre{background:#edf6f4;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:8px}
+#out{background:#e7efed;color:#14574f;width:auto;float:right;padding:4px 12px;margin:0}
+</style>
+<main>
+<small>01　/　连锁零售售后　·　独立训练库</small>
+<h1>谁能看这张订单？</h1>
+<section>
+<form id="login">
+<label>坐席<select id="seat"><option value="lin">Lin · 北区</option><option value="mei">Mei · 北区</option><option value="yan">Yan · 南区</option></select></label>
+<label>练习密码<input id="pwd" type="password" required autocomplete="current-password"></label>
+<button>登录</button>
+</form>
+<form id="query" hidden>
+<button id="out" type="button">退出换人</button><b id="name"></b>
+<label>查询入口<select id="mode"><option value="reference">成品对照</option><option value="orders">我的订单接口</option><option value="dispatch">我的待发货清单</option></select></label>
+<label id="field">订单号<input id="code" value="D41" required></label>
+<button>查询</button>
+</form>
+<pre id="result" aria-live="polite">本页只查询 PostgreSQL，不调用模型。</pre>
+<small>先让 Lin 和 Mei 查同一笔 D41，再让 Lin 和 Yan 分别查 A7。</small>
+</section></main>
+<script>
+const el = id => document.getElementById(id);
+let token = "";
+async function request(path, body) {
+  const headers = {"Content-Type":"application/json"};
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch("/api/" + path, {method:body ? "POST":"GET", headers, body:JSON.stringify(body)});
+  if (!r.ok) throw new Error(r.status === 404 ? "此接口尚未注册。保存后重启 web。" :
+    r.status === 401 ? "请核对密码或重新登录。" : "请检查终端日志，HTTP " + r.status);
+  return r.json();
+}
+async function run(fn) {
+  const buttons = document.querySelectorAll("button,select,input");
+  buttons.forEach(b => b.disabled = true);
+  try { await fn(); } catch(e) { el("result").textContent = e.message; }
+  finally { buttons.forEach(b => b.disabled = false); }
+}
+el("login").onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    const user_id = el("seat").value;
+    token = (await request("login",{user_id,password:el("pwd").value})).access_token;
+    el("pwd").value = "";
+    el("name").textContent = user_id;
+    el("login").hidden = true;
+    el("query").hidden = false;
+    el("result").textContent = "已登录，请查询。";
+  });
+};
+el("out").onclick = () => run(async () => {
+  try { await request("logout",{}); } finally {
+    token = "";
+    el("query").hidden = true;
+    el("login").hidden = false;
+    el("result").textContent = "已退出";
+    el("code").value = "D41";
+  }
+});
+el("mode").onchange = () => {
+  const list = el("mode").value === "dispatch";
+  el("field").hidden = list;
+  el("code").required = !list;
+  el("result").textContent = "请重新查询。";
+};
+el("query").onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    const route = el("mode").value;
+    const path = route === "dispatch" ? route : route + "/" + encodeURIComponent(el("code").value.trim());
+    el("result").textContent = "GET /api/" + path + "\n" + JSON.stringify(await request(path),null,2);
+  });
+};
+</script>
+</html>

@@ -1,0 +1,19 @@
+name: desk-lesson01
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: desk_lesson01
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: lesson01_local
+    ports:
+      - "127.0.0.1:55431:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "student", "-d", "desk_lesson01"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - classroom:/var/lib/postgresql/data
+volumes:
+  classroom:
