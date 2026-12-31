@@ -2,27 +2,25 @@
 <title>企业售后坐席 Agent</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#172838;font:16px system-ui,sans-serif}header{background:#18334b;color:#fff;padding:20px 5%}main{max-width:1040px;margin:auto;padding:25px}section{background:white;padding:22px;border:1px solid #d9e1e9;border-radius:12px;margin-bottom:18px}button,select,input{font:inherit;padding:10px;border:1px solid #a7b6c6;border-radius:6px}button{cursor:pointer;background:#0869bd;color:white;border:0;margin:5px}button:disabled{opacity:.55}#question{width:75%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:#f0f4f7;padding:12px}small{color:#65768a}.chips button{background:#e2effa;color:#0b436e}h2{margin-top:0;font-size:20px}#confirm{background:#a6440e} .badge{display:inline-block;padding:6px 12px;border-radius:20px;background:#e6f2f8}
+
+#tasks button,#cancel,#reset{background:#e2effa;color:#0b436e;font-size:14px}
+#tasks{max-height:240px;overflow:auto}
+#tasks button{display:block;text-align:left;width:96%}
+#answer{border-left:4px solid #11756b;line-height:1.75;font:inherit;padding:18px}
+#mode{color:#11756b;font-weight:bold}#error{color:#932b17}
+#question{width:100%}
+@media(max-width:720px){main,section{padding:12px}h1{font-size:24px}input{max-width:100%}}
 </style>
 <header><h1>企业售后 · 坐席工作台</h1><div>真实 Qwen API + PostgreSQL/pgvector + LangGraph · 虚构企业业务数据</div></header>
 <main>
 <section id="login"><h2>登录</h2><form id="loginForm"><label>坐席 <select id="seat"><option value="lin">北区 Lin</option><option value="mei">北区 Mei</option><option value="yan">南区 Yan</option></select></label> <label>密码 <input type="password" id="password" required autocomplete="current-password"></label><button>登录</button></form><pre id="loginStatus">使用初始化时设置的 DEMO_PASSWORD。</pre></section>
 <section id="desk" hidden><span class="badge" id="me"></span><button id="logout">退出 / 切换账号</button><p id="connection"></p></section>
-<div id="workspace" hidden>
+<div id="workspace" hidden><div id="error" role="alert"></div>
 <section><h2>01 · 询问 Agent</h2><div class="chips">
-<button data-q="查询 D41 订单">查订单</button><button data-q="查看 D41 物流">查物流</button><button data-q="退货政策是什么">查政策</button><button data-q="为 D41 创建物流异常工单">申请工单</button></div>
-<form id="form"><input id="question" required maxlength="500" placeholder="输入业务问题"><button>发送（调用真实模型）</button></form><pre id="answer">请输入问题。</pre><pre id="sources" hidden></pre><button id="confirm" hidden>明确确认提交工单</button>
-<small>Agent 只可生成工单草稿；你确认后才在数据库事务中写入正式工单。</small></section>
-<section><h2>02 · 已提交工单</h2><button id="refresh">刷新列表</button><pre id="tickets">尚未加载</pre></section>
+<button data-q="查询 D41 订单">查订单</button><button data-q="查看 D41 物流">查物流</button><button data-q="退货政策是什么">查政策</button><button data-q="帮我查 D41 为什么一直没有物流更新；按照公司的政策，符合条件就准备物流异常工单">排查 D41 并准备工单</button></div>
+<p id="mode">新任务</p><form id="form"><input id="question" required maxlength="500" placeholder="输入业务问题"><button>发送（调用真实模型）</button><button type="button" id="reset">新建任务</button></form><pre aria-live="polite" id="answer">请输入问题。</pre><pre id="sources" hidden></pre><button id="confirm" hidden>明确确认提交工单</button>
+<button id="cancel" hidden>取消任务</button><br><small>快捷问题开启新任务。草稿 15 分钟内有效。Agent 只可生成工单草稿；你确认后才在数据库事务中写入正式工单。</small></section>
+<section><h2>02 · 最近任务与工单</h2><small>选择任务可恢复进度，最多显示 30 条。</small><button id="refresh">刷新列表</button><div id="tasks"></div><h3>已提交工单</h3><pre id="tickets">尚未加载</pre></section>
 <section><h2>03 · 追踪与接口</h2><pre id="trace">提交问题后显示请求 ID、Langfuse Trace ID、模型与意图。</pre><a href="/docs">查看 FastAPI 接口文档</a></section>
 </div></main>
-<script>
-const $=id=>document.getElementById(id);let token='',pending=null,generation=0;
-async function call(path,method='GET',data){const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;let r=await fetch('/api'+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw new Error(JSON.stringify(j));return j}
-async function refresh(){const g=generation;try{const data=await call('/tickets');if(g===generation)$('tickets').textContent=JSON.stringify(data,null,2)}catch(e){if(g===generation)$('tickets').textContent=e.message}}
-function clearDesk(){generation++;pending=null;token='';$('workspace').hidden=$('desk').hidden=true;$('login').hidden=false;$('confirm').hidden=$('sources').hidden=true;$('answer').textContent='请输入问题。';$('tickets').textContent='';$('trace').textContent='等待新请求。'}
-$('loginForm').onsubmit=async e=>{e.preventDefault();try{const a=await call('/login','POST',{user_id:$('seat').value,password:$('password').value});token=a.access_token;$('password').value='';const m=await call('/me');$('me').textContent=m.store_id+' / '+m.user_id+' · '+m.model;const health=await (await fetch('/health')).json();$('connection').textContent='政策索引：'+(health.policy_indexed?'已就绪':'未就绪，请执行索引命令')+'；Langfuse：'+(health.langfuse_configured?'已配置（需验证收集）':'未配置');$('login').hidden=true;$('workspace').hidden=$('desk').hidden=false;generation++;await refresh()}catch(e){clearDesk();$('loginStatus').textContent=e.message}}
-$('logout').onclick=async()=>{try{await call('/logout','POST',{})}finally{clearDesk()}}
-async function ask(){const g=++generation;pending=null;$('confirm').hidden=$('sources').hidden=true;$('answer').textContent='真实模型处理中……';try{let a=await call('/ask','POST',{question:$('question').value});if(g!==generation)return;$('answer').textContent=a.answer;if(a.sources?.length){$('sources').hidden=false;$('sources').textContent=a.sources.map(x=>x.source+' · score '+x.score+'\n'+x.text).join('\n\n')}$('trace').textContent=JSON.stringify({trace_id:a.trace_id,langfuse_trace_id:a.langfuse_trace_id,model:a.model,intent:a.intent},null,2);pending=a.proposal_id||null;$('confirm').hidden=!pending}catch(e){if(g===generation)$('answer').textContent=e.message}}
-$('form').onsubmit=e=>{e.preventDefault();ask()};document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('question').value=b.dataset.q;ask()});$('refresh').onclick=refresh;
-$('confirm').onclick=async()=>{if(!pending)return;const g=generation;try{let a=await call('/confirm','POST',{proposal_id:pending,confirm:true});if(g!==generation)return;$('answer').textContent='工单：'+a.ticket_id+(a.duplicate?'（已提交）':'（提交成功）');pending=null;$('confirm').hidden=true;refresh()}catch(e){if(g===generation)$('answer').textContent=e.message}}
-</script></html>
+<script src="/static/desk.js"></script></html>

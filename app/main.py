@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -37,6 +38,7 @@ def create_app(settings=None):
 
     app = FastAPI(title="售后坐席 Agent", lifespan=lifespan)
     app.state.trace = trace
+    app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
 
     # Avoid echoing invalid input (notably login passwords) in validation errors.
     def handler(status, message):
