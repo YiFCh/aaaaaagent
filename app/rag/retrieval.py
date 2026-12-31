@@ -58,6 +58,7 @@ class Retriever:
                 for r in hits
                 if float(r["score"]) >= 0.35
             ]
+            count(retrieved=[r["source"] for r in hits])
             if obs:
                 obs.update(output={"matches": len(hits)})
         return hits

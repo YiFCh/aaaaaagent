@@ -1,6 +1,7 @@
 """Manual Langfuse spans intentionally exclude raw user questions, credentials and IDs."""
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 
 
 class Trace:
@@ -43,8 +44,6 @@ class Trace:
             self.client.flush()
 
 
-from contextvars import ContextVar
-
 _meter = ContextVar("request_meter", default=None)
 
 
@@ -58,6 +57,7 @@ def measure():
         "total": 0,
         "embedding_queries": 0,
         "tools": [],
+        "retrieved": [],
     }
     token = _meter.set(counts)
     try:

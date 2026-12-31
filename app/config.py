@@ -15,6 +15,7 @@ class Settings:
     database: str = field(repr=False)
     api_key: str = field(repr=False)
     demo_password: str = field(repr=False)
+    seat_passwords: dict[str, str] = field(default_factory=dict, repr=False)
     model: str = "qwen-plus"
     embedding_model: str = "text-embedding-v4"
     base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -40,7 +41,18 @@ class Settings:
         ]
         if any(lf) and not all(lf):
             raise RuntimeError("Langfuse 配置须完整，或者三项均留空")
+        seats = {
+            name: os.getenv(name.upper() + "_PASSWORD", "") for name in ("mei", "yan")
+        }
+        if any(seats.values()) and (
+            not all(seats.values())
+            or len({*seats.values(), os.environ["DEMO_PASSWORD"]}) != 3
+        ):
+            raise RuntimeError(
+                "独立坐席模式需同时设置 MEI_PASSWORD 和 YAN_PASSWORD，三位密码各不相同"
+            )
         return cls(
+            seat_passwords={k: v for k, v in seats.items() if v},
             database=make_conninfo(
                 host=os.environ.get("DB_HOST", "127.0.0.1"),
                 port=os.environ.get("DB_PORT", "55432"),

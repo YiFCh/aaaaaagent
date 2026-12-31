@@ -41,7 +41,7 @@ def index(settings, store, trace):
 def main():
     settings = Settings.from_env()
     store = Store(settings.database)
-    store.init(settings.demo_password)
+    store.init(settings.demo_password, settings.seat_passwords)
     trace = Trace(settings)
     try:
         with trace.span("policy-index", "chain"):

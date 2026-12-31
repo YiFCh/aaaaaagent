@@ -4,9 +4,9 @@ from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.agents.planner import live_planner, policy_writer
 from app.agents.workflow import build_graph
@@ -30,7 +30,7 @@ def create_app(settings=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        store.init(settings.demo_password)
+        store.init(settings.demo_password, settings.seat_passwords)
         try:
             yield
         finally:

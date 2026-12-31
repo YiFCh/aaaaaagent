@@ -107,15 +107,16 @@ class Turn:
         ).fetchone()["ok"]:
             raise Busy()
         old = self.con.execute(
-            """SELECT r.fingerprint,r.response,t.revision FROM turns r
-            JOIN tasks t ON t.id=r.task_id WHERE """
+            """SELECT r.fingerprint,r.response,t.revision, p.expires_at<=now() AS expired FROM turns r
+            JOIN tasks t ON t.id=r.task_id LEFT JOIN proposals p ON p.id=t.proposal_id WHERE """
             + VISIBLE
             + " AND r.request_id=%s",
             (*self.owner, self.request_id),
         ).fetchone()
         if old:
             if (
-                old["fingerprint"] != self.fingerprint
+                old["expired"]
+                or old["fingerprint"] != self.fingerprint
                 or old["revision"] != old["response"]["revision"]
             ):
                 raise Conflict()

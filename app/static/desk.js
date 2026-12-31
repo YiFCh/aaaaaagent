@@ -62,6 +62,7 @@ async function refresh() {
   $("tasks").replaceChildren();
   for (const task of list) {
     const b = document.createElement("button");
+    b.disabled = busy;
     b.textContent = states[task.state] + " · " + task.id.slice(0,8) + " ｜ " + task.response.answer.slice(0,24);
     b.onclick = () => run(() => resume(task.id));
     $("tasks").append(b);

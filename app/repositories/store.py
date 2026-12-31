@@ -25,7 +25,7 @@ class Store:
             con.execute("SET LOCAL lock_timeout = '3s'")
             yield con
 
-    def init(self, password):
+    def init(self, password, seat_passwords=None):
         with self.connect() as con:
             con.execute("SELECT pg_advisory_xact_lock(57004001)")
             con.execute(
@@ -48,7 +48,11 @@ class Store:
                 ).fetchone():
                     con.execute(
                         "INSERT INTO seats VALUES(%s,%s,%s)",
-                        (user, store, hash_password(password)),
+                        (
+                            user,
+                            store,
+                            hash_password((seat_passwords or {}).get(user, password)),
+                        ),
                     )
             with con.cursor() as cur:
                 cur.executemany(
