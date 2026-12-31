@@ -78,3 +78,23 @@ pg_dump -Fc 后 pg_restore --exit-on-error 至独立 v2_restore，工单 1、政
 待用户独立验收
 批准预算后的真实模型与向量召回、业务语义与拒答、真实 Langfuse 收集、
 Windows Docker Desktop / PyCharm / 已有 Conda、学习者试学。无生产运行或课程效果结论。
+
+定向复验 · d23b3d3 后的工单事由修复
+修复前在全新 v2_repro 上用原 harness 建索引并请求 /api/ask，复现：
+“H20没有破损，帮我开工单”和“H20并无破损，但是开个工单记录一下”
+均返回 pending、eligible=true、proposal_id 非空。库内 2 份草稿、0 张正式工单。
+
+修复后在另一个空库 v2_regression 跑完整套件。Linux Python 3.12.14，
+PostgreSQL 17.12、pgvector 1.0.0。按 engineering.md 指定 TEST_DATABASE_URL、
+TEST_ALLOW_DISPOSABLE=1、TEST_BROWSER=/usr/bin/chromium，执行 python -m pytest -qs。
+test_actual_run_entrypoint 经真实 run.py HTTP 登录和 POST /api/ask 复测两句原话。
+均返回 clarify，无 proposal_id。另测先说破损，补 H20 时否认，再只补 H20，
+仍待澄清。以上草稿及正式单增量均为 0。随后明确确认破损、报告 D41 物流没有更新，
+分别获得待审批草稿，正式单增量为 0。模型与追踪仍只用本地协议替身，无付费调用。
+.....Captured Langfuse OTLP span names: ['aftersales-agent', 'assess', 'clarify', 'logistics', 'order_lookup', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'policy_lookup', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket-confirm']
+.Fixture evaluation {"mode": "loopback-fixtures", "completed": 12, "cases": 12, "completion_rate": 1.0, "p50_ms": 374, "p95_ms": 790, "chat_tokens_reported": 280, "embedding_queries": 8, "failures": [], "sources_ok": [11, 11], "tools_ok": [11, 11], "answer_ok": [11, 11], "hit_at_3": [7, 7]}
+.......HTTP issue validation: denials + correction 0 drafts, affirmations 2 drafts, 0 new tickets
+Chromium: login, clarify, re-login, resume, cite, cancel, approve, Mei isolation passed
+Actual run.py + HTTP UI/login/agent smoke passed
+...............................
+44 passed in 39.49s

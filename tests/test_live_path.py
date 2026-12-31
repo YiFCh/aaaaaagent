@@ -572,6 +572,46 @@ def test_logout(harness):
     assert c.get("/api/me", headers=headers(t, "yan")).status_code == 401
 
 
+def check_ticket_issues(call, token, db):
+    """Through run.py over HTTP, including stored slots and actual write counts."""
+
+    def counts():
+        with db.connect() as con:
+            return con.execute(
+                "SELECT (SELECT count(*) FROM proposals) drafts, (SELECT count(*) FROM tickets) tickets"
+            ).fetchone()
+
+    def ask_http(question, previous=None):
+        body = {"question": question}
+        if previous:
+            body.update(task_id=previous["task_id"], revision=previous["revision"])
+        return json.loads(call("/api/ask", body, token))
+
+    before = counts()
+    for question in ["H20没有破损，帮我开工单", "H20并无破损，但是开个工单记录一下"]:
+        result = ask_http(question)
+        assert result["state"] == "clarify" and "事由" in result["answer"]
+        assert "proposal_id" not in result and not result.get("eligible")
+
+    start = ask_http("商品破损，请开工单")
+    assert start["state"] == "clarify" and "订单号" in start["answer"]
+    corrected = ask_http("H20，其实没有破损", start)
+    repeated = ask_http("H20", corrected)
+    for result in (corrected, repeated):
+        assert result["state"] == "clarify" and "proposal_id" not in result
+    assert counts() == before
+
+    damage = ask_http("确认商品破损", repeated)
+    delay = ask_http("D41物流没有更新，帮我开工单")
+    for result, issue in [(damage, "商品破损"), (delay, "物流异常")]:
+        assert result["state"] == "pending" and result["proposal_id"]
+        assert result["eligible"] and issue in result["answer"]
+    assert counts() == {"drafts": before["drafts"] + 2, "tickets": before["tickets"]}
+    print(
+        "HTTP issue validation: denials + correction 0 drafts, affirmations 2 drafts, 0 new tickets"
+    )
+
+
 def test_actual_run_entrypoint(harness):
     import subprocess
     import sys
@@ -649,8 +689,10 @@ def test_actual_run_entrypoint(harness):
             "已发货"
             in json.loads(call("/api/ask", {"question": "查询 D41"}, tok))["answer"]
         )
+        db = harness[2]
+        index(s, db, c.app.state.trace)
+        check_ticket_issues(call, tok, db)
         if os.getenv("TEST_BROWSER"):
-            index(s, harness[2], c.app.state.trace)
             browser_smoke(url, s.demo_password)
         print("Actual run.py + HTTP UI/login/agent smoke passed")
     finally:

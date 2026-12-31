@@ -46,23 +46,51 @@ def validate_plan(plan, question, previous=None):
         return Plan(intent="clarify")
     if re.search(r"取消|不要|不用|不必|别建|无需|不建|仅查", question):
         return Plan(intent="clarify")
+    return Plan(
+        intent=intent, order_code=code, issue=_ticket_issue(question, prior, code)
+    )
+
+
+def _ticket_issue(question, prior, code):
+    text = re.sub(r"\s+", "", question)
+    # “没更新”本身就是异常。只归一化明确的停滞表述，避免跨分句吞掉否定词。
+    text = re.sub(
+        r"物流(?:信息|轨迹)?(?:一直|至今|仍然?|还|并|长时间|多天|\d+(?:小时|天))?"
+        r"(?:(?:没有|没|未|无|不再)(?:任何)?更新|不动)"
+        r"|(?:没有|没|未|无)(?:任何)?物流更新|未更新物流",
+        "物流停滞",
+        text,
+    )
+    # 保守处理整句中的否定、疑问和反向证据。返回空值也会清除待补参的旧事由。
+    if re.search(
+        r"[没无未不否吗?？]|非(?!常)|排除|疑似|可能|好像|也许|假如|如果(?!符合)|待核实"
+        r"|完好|正常|已(?:经)?更新|有更新|恢复|已解决|误报|说错",
+        text,
+    ):
+        return None
+    previous = prior.issue if prior else None
+    # 只有明确补编号时才可沿用原事由，不能用旧值覆盖本轮的改口或模糊描述。
+    if (
+        previous
+        and code
+        and re.fullmatch(
+            rf"(?:订单号?|编号)?(?:是|为|[:：])?{re.escape(code)}[。.!！]?",
+            text.upper(),
+        )
+    ):
+        return previous
     matches = [
         label
         for label, pattern in (
-            (
-                "物流异常",
-                r"物流异常|物流延误|物流停滞|物流.*(没|未|不再).*更新|没有物流更新|未更新物流|物流一直不动",
-            ),
+            ("物流异常", r"物流异常|物流延误|物流停滞"),
             ("商品破损", r"破损|破碎"),
             ("退款争议", r"退款争议|退款纠纷"),
         )
-        if re.search(pattern, question)
+        if re.search(pattern, text)
     ]
-    if prior and prior.issue and prior.issue not in matches:
-        matches.append(prior.issue)
-    return Plan(
-        intent=intent, order_code=code, issue=matches[0] if len(matches) == 1 else None
-    )
+    if len(matches) != 1 or (previous and previous != matches[0]):
+        return None
+    return matches[0]
 
 
 def model_client(settings):
