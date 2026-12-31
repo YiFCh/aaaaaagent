@@ -1,0 +1,14 @@
+[
+ {"id":"status","q":"查询 D41 订单","contains":["D41","已发货"],"tools":["status"]},
+ {"id":"compound","q":"帮我查 D41 为什么一直没有物流更新；按照公司的政策，符合条件就准备物流异常工单","state":"pending","source":"logistics-v2.md#1","contains":["DEMO-001","已超过","原因","尚未提交"],"replay":true,"cancel":true},
+ {"id":"reason","q":"帮我为 D41 创建工单","state":"clarify","contains":["事由"],"tools":["clarify"]},
+ {"id":"resume","q":"请准备物流异常工单","follow":"D41","state":"pending","source":"logistics-v2.md#1","contains":["D41","待确认"],"cancel":true},
+ {"id":"denied","seat":"mei","q":"为 D41 准备物流异常工单","contains":["不可查询"],"tools":["order_lookup"]},
+ {"id":"recent","q":"F18 物流异常，符合政策就准备工单","source":"logistics-v2.md#1","contains":["未超过","未创建"]},
+ {"id":"delivered","q":"为 H20 准备物流异常工单","source":"logistics-v2.md#1","contains":["已签收","不适用","未创建"]},
+ {"id":"damage","q":"H20 商品破损，请准备工单","state":"pending","source":"logistics-v2.md#2","contains":["照片","待确认"],"cancel":true},
+ {"id":"return","q":"定制商品适用 7 天退货政策吗","source":"returns-v1.md#1","contains":["定制","不适用"],"tools":["policy"]},
+ {"id":"invoice","q":"发票抬头修改政策是什么","source":"service-v1.md#1","contains":["财务","无权"],"tools":["policy"]},
+ {"id":"unknown","q":"公司宠物寄养政策是什么","contains":["未找到"],"tools":["policy"]},
+ {"id":"provider_error","q":"强制失败","http":503,"fixture_only":true}
+]
