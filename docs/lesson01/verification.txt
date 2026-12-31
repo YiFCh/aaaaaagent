@@ -1,0 +1,53 @@
+教学验收记录 · Linux 云端 · PostgreSQL 17.12 / pgvector 1.0.0
+原项目基线 3710a0e020ff68ce6f4ceaeff931718859439fb8
+课堂验收 3e5825732b6273c0d1561324206df02c6de86f16
+Python 3.14.10 / FastAPI 0.141.1 / psycopg 3.3.11 / Uvicorn 0.52.1 / httpx2 2.18.4
+无真实 API key，无模型调用。课堂库 desk_lesson01 仅供虚构训练数据使用。
+
+python -m lesson01 start
+lin D41 → D41：已发货
+mei D41 → 不可查询该订单。
+lin A7 → A7：未发货
+yan A7 → A7：运输中
+
+python tests/replay_lesson01.py
+start yan A7 → A7：运输中
+如期拒绝 row find_order
+row 通过 · row
+service 通过 · service
+check 通过 · check
+observe [{'status': '已发货'}] ['已发货'] 1
+observe [] [] 0
+如期拒绝 shift 清单函数
+shift 通过 · shift
+shift 通过 · shift
+如期拒绝 row 门店
+如期拒绝 row 同店
+如期拒绝 shift 无关单号
+如期拒绝 shift 状态条件
+如期拒绝 shift 文本排序
+
+2b8455a 的 ZIP 解压测试，python -m lesson01 web + Chromium。下列为实际通过的页面文本断言。
+reference D41 D41：已发货
+orders D41 尚未注册
+reference D41 不可查询
+Chromium OK blank
+reference D41 D41：已发货
+orders d41 D41：已发货
+orders A7 未发货
+dispatch None "count": 1
+reference D41 不可查询
+orders D41 不可查询
+orders Z404 不可查询
+dispatch None "count": 0
+orders A7 运输中
+Chromium OK completed
+
+原工程回归 · Python 3.12.14，独立 v2_lesson_regression 库，TEST_BROWSER=/usr/bin/chromium，python -m pytest -qs。模型和 OTLP 均为回环协议替身。
+.....Captured Langfuse OTLP span names: ['aftersales-agent', 'assess', 'clarify', 'logistics', 'order_lookup', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'policy_lookup', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket-confirm']
+.Fixture evaluation {"mode": "loopback-fixtures", "completed": 12, "cases": 12, "completion_rate": 1.0, "p50_ms": 216, "p95_ms": 897, "chat_tokens_reported": 280, "embedding_queries": 8, "failures": [], "sources_ok": [11, 11], "tools_ok": [11, 11], "answer_ok": [11, 11], "hit_at_3": [7, 7]}
+.......HTTP issue validation: denials + correction 0 drafts, affirmations 2 drafts, 0 new tickets
+Chromium: login, clarify, re-login, resume, cite, cancel, approve, Mei isolation passed
+Actual run.py + HTTP UI/login/agent smoke passed
+...............................
+44 passed in 39.94s
