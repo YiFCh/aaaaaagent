@@ -15,6 +15,8 @@ class Store:
     def connect(self):
         # psycopg connection context commits on normal exit, rolls back on exception.
         with psycopg.connect(self.dsn,row_factory=dict_row) as con:
+            con.execute("SET LOCAL statement_timeout = '8s'")
+            con.execute("SET LOCAL lock_timeout = '3s'")
             yield con
 
     def init(self,password):
@@ -29,11 +31,16 @@ class Store:
                 if not con.execute("SELECT 1 FROM seats WHERE user_id=%s",(user,)).fetchone():
                     con.execute("INSERT INTO seats VALUES(%s,%s,%s)",(user,store,hash_password(password)))
             with con.cursor() as cur:
-                cur.executemany("INSERT INTO orders VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",[
-                    ("N","A7","lin","未发货","尚无","尚无"),
-                    ("N","D41","lin","已发货","示例快递","DEMO-001"),
-                    ("N","B2","mei","已签收","示例快递","DEMO-002"),
-                    ("S","A7","yan","运输中","南区快递","DEMO-003")])
+                cur.executemany("""INSERT INTO orders
+                    (store_id,code,assignee,status,carrier,tracking,shipped_at,last_update_at)
+                    VALUES(%s,%s,%s,%s,%s,%s,now()-%s * interval '1 hour',now()-%s * interval '1 hour')
+                    ON CONFLICT DO NOTHING""",[
+                    ("N","A7","lin","未发货","尚无","尚无",None,None),
+                    ("N","D41","lin","已发货","示例快递","DEMO-001",100,80),
+                    ("N","F18","lin","运输中","示例快递","DEMO-004",96,1),
+                    ("N","H20","lin","已签收","示例快递","DEMO-005",144,90),
+                    ("N","B2","mei","已签收","示例快递","DEMO-002",120,80),
+                    ("S","A7","yan","运输中","南区快递","DEMO-003",90,None)])
 
     def login(self,user,password):
         with self.connect() as con:
@@ -57,7 +64,7 @@ class Store:
     @staticmethod
     def _order(con,actor,code,lock=False):
         # Row lock for write paths blocks reassignment during confirmation.
-        sql="SELECT code,status,carrier,tracking FROM orders WHERE store_id=%s AND assignee=%s AND code=%s"
+        sql="SELECT code,status,carrier,tracking,shipped_at,last_update_at,clock_timestamp() AS as_of FROM orders WHERE store_id=%s AND assignee=%s AND code=%s"
         return con.execute(sql+(" FOR UPDATE" if lock else ""),(actor.store_id,actor.user_id,code)).fetchone()
 
     def order(self,actor,code):

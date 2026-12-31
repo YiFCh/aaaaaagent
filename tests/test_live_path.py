@@ -101,7 +101,7 @@ def test_health_login(harness):
     assert c.get("/api/orders/D41").status_code==401
     assert c.get("/api/me",headers=headers(t)).json()["user_id"]=="lin"
     with db.connect() as con:
-        assert con.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"]==1
+        assert con.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"]==2
         assert con.execute("SELECT extversion FROM pg_extension WHERE extname='vector'").fetchone()
         assert con.execute("SELECT password_hash FROM seats WHERE user_id='lin'").fetchone()["password_hash"]!=s.demo_password
         assert con.execute("SELECT count(*) AS n FROM sessions WHERE token_hash=%s",(t["lin"],)).fetchone()["n"]==0

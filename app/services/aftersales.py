@@ -1,4 +1,6 @@
 """Business services: independent of the model's identity and authorization."""
+from app.services.rules import logistics_facts
+
 class AftersalesService:
     def __init__(self,store,retriever,writer):
         self.store=store
@@ -11,7 +13,7 @@ class AftersalesService:
         row=self.store.order(actor,code)
         if not row:
             return {"answer":"不可查询该订单。"}
-        return {"answer":f"{code}：{row['status']}；承运方：{row['carrier']}；运单：{row['tracking']}"}
+        return {"answer":logistics_facts(row)}
     def policy(self,question):
         sources=self.retriever.search(question)
         if not sources:
