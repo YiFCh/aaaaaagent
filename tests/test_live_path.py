@@ -89,7 +89,7 @@ def ask(h,q,user="lin"):
     assert r.status_code==200,r.text
     return r.json()
 def draft(h):
-    return ask(h,"为 D41 创建异常工单")["proposal_id"]
+    return ask(h,"为 D41 创建物流异常工单")["proposal_id"]
 def confirm(h,p,user="lin",yes=True):
     c,_,_,tokens,_,_=h
     return c.post("/api/confirm",headers=headers(tokens,user),json={"proposal_id":p,"confirm":yes})
@@ -101,7 +101,7 @@ def test_health_login(harness):
     assert c.get("/api/orders/D41").status_code==401
     assert c.get("/api/me",headers=headers(t)).json()["user_id"]=="lin"
     with db.connect() as con:
-        assert con.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"]==2
+        assert con.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"]==3
         assert con.execute("SELECT extversion FROM pg_extension WHERE extname='vector'").fetchone()
         assert con.execute("SELECT password_hash FROM seats WHERE user_id='lin'").fetchone()["password_hash"]!=s.demo_password
         assert con.execute("SELECT count(*) AS n FROM sessions WHERE token_hash=%s",(t["lin"],)).fetchone()["n"]==0
