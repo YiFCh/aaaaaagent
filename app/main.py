@@ -33,6 +33,6 @@ def create_app(settings=None):
     @app.get("/health")
     def health():
         return {"status":"ok","database":"postgresql","model":settings.model,
-                "policy_indexed":store.policies_ready(settings.embedding_model),
+                "policy_indexed":service.retriever.ready(),
                 "langfuse_configured":bool(settings.langfuse_host)}
     return app

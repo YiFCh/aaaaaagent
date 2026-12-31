@@ -46,7 +46,7 @@ def harness():
                 if "强制失败" in q:
                     self.send_response(500);self.end_headers();return
                 if tool=="PolicyAnswer":
-                    arg={"answer":"按照退货政策，签收后 7 天内可申请，需核实条件。","cited_sources":["returns-v1.md#1"]}
+                    arg={"answer":q.split("[returns-v1.md#1] ")[1].split("\n")[0],"cited_sources":["returns-v1.md#1"]}
                 elif "退货" in q:
                     arg={"intent":"policy","order_code":None,"issue":None}
                 elif "工单" in q:
@@ -121,9 +121,9 @@ def test_true_model_wire_and_scope(harness):
 def test_policy_embedding_pgvector(harness):
     c,s,store,_,requests,_=harness
     trace=c.app.state.trace
-    assert index(s,store,trace)==(4,4)
+    assert index(s,store,trace)==(13,13)
     initial=sum(path.endswith("/embeddings") for path,_ in requests)
-    assert index(s,store,trace)==(4,0)
+    assert index(s,store,trace)==(13,0)
     assert sum(path.endswith("/embeddings") for path,_ in requests)==initial
     a=ask(harness,"退货政策是什么")
     assert "7 天" in a["answer"] and a["sources"][0]["source"]=="returns-v1.md#1" and a["sources"][0]["score"]==1

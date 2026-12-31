@@ -16,9 +16,9 @@ class AftersalesService:
         return {"answer":logistics_facts(row)}
     def policy(self,question):
         sources=self.retriever.search(question)
-        if not sources:
+        written=self.writer(question,sources) if sources else None
+        if not written:
             return {"answer":"未找到足够相关的政策，请人工核实。","sources":[]}
-        written=self.writer(question,sources)
         return {"answer":written.answer,"sources":[s for s in sources if s["source"] in written.cited_sources]}
     def propose_ticket(self,actor,code,issue,trace):
         proposal=self.store.propose(actor,code,issue,trace)

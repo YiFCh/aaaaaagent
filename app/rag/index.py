@@ -5,17 +5,7 @@ from app.repositories.store import Store
 from app.observability import Trace
 from app.rag.retrieval import embedding_client,vector_literal
 
-def chunks(directory):
-    result={}
-    for p in sorted(directory.glob("*.md")):
-        for i,text in enumerate(p.read_text(encoding="utf-8").split("\n\n"),1):
-            if text.strip():
-                if len(text)>2500:
-                    raise ValueError(f"请将 {p.name} 的段落拆成不超过 2500 字")
-                result[f"{p.name}#{i}"]=text.strip()
-    if not result:
-        raise ValueError("没有待索引政策，拒绝清空数据库")
-    return result
+from app.rag.catalog import chunks
 
 def index(settings,store,trace):
     corpus=chunks(settings.policies)
@@ -37,7 +27,7 @@ def index(settings,store,trace):
                 if obs: obs.update(output={"chunks":len(vectors),"dimensions":1024})
             changes.extend((source,text,settings.embedding_model,digest,vector_literal(v))
                            for (source,text,digest),v in zip(batch,vectors))
-    store.replace_policy_index(corpus,changes)
+    store.replace_policy_index(corpus,changes,old)
     return len(corpus),len(changes)
 
 def main():

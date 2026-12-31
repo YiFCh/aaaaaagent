@@ -115,13 +115,17 @@ class Store:
             con.execute("INSERT INTO audit(trace_id,event,store_id,user_id) VALUES(%s,%s,%s,%s)",
                         (trace_id,event,actor.store_id,actor.user_id))
 
-    def policy_inventory(self):
-        with self.connect() as con:
-            return {r["source"]:(r["digest"],r["model"]) for r in con.execute("SELECT source,digest,model FROM policy_chunks")}
+    def policy_inventory(self,con=None):
+        if con is None:
+            with self.connect() as connection:
+                return self.policy_inventory(connection)
+        return {r["source"]:(r["digest"],r["model"]) for r in con.execute("SELECT source,digest,model FROM policy_chunks")}
 
-    def replace_policy_index(self,current,changed):
+    def replace_policy_index(self,current,changed,old):
         with self.connect() as con:
             con.execute("SELECT pg_advisory_xact_lock(57004002)")
+            if self.policy_inventory(con)!=old:
+                raise RuntimeError("索引已并发变更，请重新运行")
             # indexing runner owns the complete policy document corpus.
             con.execute("DELETE FROM policy_chunks WHERE NOT(source=ANY(%s))",(list(current),))
             for source,body,model,digest,vector in changed:
@@ -131,13 +135,11 @@ class Store:
                   digest=excluded.digest, embedding=excluded.embedding""",
                   (source,body,model,digest,vector))
 
-    def search_policies(self,vector,model,limit=3):
+    def search_policies(self,vector,model,expected,limit=3):
         with self.connect() as con:
-            if not con.execute("SELECT 1 FROM policy_chunks WHERE model=%s LIMIT 1",(model,)).fetchone():
+            con.execute("SELECT pg_advisory_xact_lock_shared(57004002)")
+            if self.policy_inventory(con)!=expected:
                 raise RuntimeError("请先索引政策文档")
-            return con.execute("""SELECT source,body AS text, 1-(embedding <=> %s::vector) AS score
-              FROM policy_chunks WHERE model=%s ORDER BY embedding <=> %s::vector LIMIT %s""",
+            return con.execute("""SELECT source,digest,body AS text, 1-(embedding <=> %s::vector) AS score
+              FROM policy_chunks WHERE model=%s ORDER BY embedding <=> %s::vector,source LIMIT %s""",
               (vector,model,vector,limit)).fetchall()
-
-    def policies_ready(self,model):
-        return any(v[1]==model for v in self.policy_inventory().values())
