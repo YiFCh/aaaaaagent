@@ -1,22 +1,80 @@
-Python 3.12.16
-                                                  version                                                  
------------------------------------------------------------------------------------------------------------
- PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
-(1 row)
+flagship-reference-v2 | 云端 Linux 实测
 
+基线 main 4b94a827de1e686cf2087f2f52b4afa313497278
+应用与测试 187e4fc8611884329de08a331d65d5eb56db6cb9
+容器修复 c7a11008283ea84cc5c2a3011150fafe73292829（此后仅文档和忽略规则）
+数据库 PostgreSQL 17.12 / pgvector 1.0.0 / pgvector/pgvector:pg17
+Docker 29.9.2 / Compose v2.40.3
+
+范围
+实际 PostgreSQL、pgvector、FastAPI、LangGraph、LangChain、OpenAI 兼容 SDK、
+Langfuse SDK、浏览器和 HTTP。测试用固定工具响应、人工构造 1024 维向量及本机 OTLP 接收器。
+没有访问外部 Qwen、真实 Langfuse 或付费模型。下列通过率只说明固定协议下程序符合预期。
+测试在独立库完成，原有 main、第一章和其他项目未修改。
+
+基线复跑，真实旧表升级
 .....Captured Langfuse OTLP span names: ['aftersales-agent', 'clarify', 'logistics', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket', 'ticket-confirm']
 ..Actual run.py + HTTP UI/login/agent smoke passed
 .
-=============================== warnings summary ===============================
-    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+8 passed in 10.83s
+独立 base_test 上先运行旧版，再在同库执行 002 两次 init，D41 两个时间值保持一致。
+003 后查询 schema_migrations 依次为 001_initial.sql、002_timeline.sql、003_tasks.sql。
+旧正式工单数仍为 1。新建库和重启路径均经过测试。
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-8 passed, 1 warning in 7.70s
- extversion 
-------------
- 0.6.2
-(1 row)
+自动验收
+每个解释器使用不同的全新 v2_* 库，TEST_ALLOW_DISPOSABLE=1，
+TEST_BROWSER=/usr/bin/chromium，TEST_REPORT 指向独立文件。python -m pytest -q -s
+Linux Python 3.12.14
+v2_6991953
+.....Captured Langfuse OTLP span names: ['aftersales-agent', 'assess', 'clarify', 'logistics', 'order_lookup', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'policy_lookup', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket-confirm']
+.Fixture evaluation {"mode": "loopback-fixtures", "completed": 12, "cases": 12, "completion_rate": 1.0, "p50_ms": 118, "p95_ms": 445, "chat_tokens_reported": 280, "embedding_queries": 8, "failures": [], "sources_ok": [11, 11], "tools_ok": [11, 11], "answer_ok": [11, 11], "hit_at_3": [7, 7]}
+.......Chromium: login, clarify, re-login, resume, cite, cancel, approve, Mei isolation passed
+Actual run.py + HTTP UI/login/agent smoke passed
+............
+25 passed in 21.97s
+Linux Python 3.14.10（相对路径启动虚拟环境产生两条 prefix 提示）
+v2_144455295
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /workspace/v314, got /workspace/aaaaaagent/../v314
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /workspace/v314, got /workspace/aaaaaagent/../v314
+.....Captured Langfuse OTLP span names: ['aftersales-agent', 'assess', 'clarify', 'logistics', 'order_lookup', 'pgvector-cosine-search', 'policy', 'policy-index-embedding', 'policy_lookup', 'query-embedding', 'qwen-grounded-answer', 'qwen-intent', 'status', 'ticket-confirm']
+.Fixture evaluation {"mode": "loopback-fixtures", "completed": 12, "cases": 12, "completion_rate": 1.0, "p50_ms": 141, "p95_ms": 494, "chat_tokens_reported": 280, "embedding_queries": 8, "failures": [], "sources_ok": [11, 11], "tools_ok": [11, 11], "answer_ok": [11, 11], "hit_at_3": [7, 7]}
+.......Chromium: login, clarify, re-login, resume, cite, cancel, approve, Mei isolation passed
+Actual run.py + HTTP UI/login/agent smoke passed
+............
+25 passed in 31.28s
 
-PASS UI JavaScript syntax
+容器实测
+Docker 构建起初无法校验云代理证书，临时 Dockerfile 仅在 pip 步骤用 BuildKit
+secret 挂载系统 CA，并设置 PIP_CERT。保留 TLS 验证，未写入源码和镜像。云端 vfs
+空间不足，清理本次临时缓存并减少复制层。首次启动因检出文件权限 0600 无法导入
+app.main，c7a1100 改用 COPY --chown 后云端构建和启动通过。未验证无云代理的原始构建。
+docker compose config --quiet 通过。独立项目 desktestv2，APP_PORT=18637，
+容器 Python 3.12.16，uid=10001，db 和 app 均 healthy。
+/health 初始 policy_indexed=false。经 docker compose exec -T app python - 输入
+tests/test_live_path.py 内 Provider 类，单独运行测试 HTTP 服务在容器回环 19641，
+只在此次测试配置 DASHSCOPE_BASE_URL=http://127.0.0.1:19641/v1，使用合成凭据。
+执行两次 docker compose exec -T app python -m app.rag.index
+政策索引完成：13 个段落；重新向量化 13 个（其余复用）
+政策索引完成：13 个段落；重新向量化 0 个（其余复用）
+/health 变为 policy_indexed=true。宿主 httpx 经真实端口访问首页和 JS，
+分别以 Lin 和 Mei 密码登录，Mei 使用 Lin 密码返回 401。
+调用 evals.run.evaluate(client,tokens,fixture=True)，结果见 evaluation-compose.json。
+12 个场景符合预期，包括 1 个期望 503 的故障。11 个非故障场景的工具顺序、引用集合、
+答案关键词及引用原文检查均符合预期。有指定段落的 7 项均在 Top 3 命中。
+场景端到端 p50 121 ms，p95 1702 ms（12 样本最近秩，含冷启动、补参或取消）。
+替身返回 Chat token 合计 280，逻辑查询向量 8 次。非真实语义评分、计费或性能承诺。
+另行调用 /api/ask 生成草稿后正式工单为 0。确认两次 duplicate 分别 false、true，
+数据库 tickets 为 1。docker compose restart app 后重新登录，待澄清、已提交任务和工单仍在。
+pg_dump -Fc 后 pg_restore --exit-on-error 至独立 v2_restore，工单 1、政策 13、任务 12。
+测试项目已停用并清理。
 
-Scope: real PostgreSQL 16.2 and pgvector 0.6.2; actual LangChain, OpenAI-compatible Chat/Embedding SDK and Langfuse SDK 4.18.0 connected only to isolated loopback test servers. No paid external API or real Langfuse instance used. PostgreSQL 17 Compose image startup, Docker build, Windows/Python 3.14, real Qwen and live learner acceptance remain unverified.
+研发失败案例与修复
+- 首轮集成 3 failed, 13 passed。空字典误判导致 409，改用 SELECT 1 后 16 通过。
+- 浏览器首轮 1 failed, 21 passed。新建任务按钮在异步刷新期间提前可点，修复后重测通过。
+- 另验证撤权、过期、审批前证据变化、伪引用、重放、并发同草稿和不同草稿、
+  审计写入失败回滚、失败后恢复、过期重放和空索引保护。具体断言以 tests/ 为准。
+- node --check app/static/desk.js 与 ruff check --select E4,E7,E9,F,I app evals tests run.py 通过。
+
+待用户独立验收
+批准预算后的真实模型与向量召回、业务语义与拒答、真实 Langfuse 收集、
+Windows Docker Desktop / PyCharm / 已有 Conda、学习者试学。无生产运行或课程效果结论。

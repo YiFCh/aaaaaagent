@@ -1,0 +1,230 @@
+{
+  "summary": {
+    "mode": "loopback-fixtures",
+    "completed": 12,
+    "cases": 12,
+    "completion_rate": 1.0,
+    "p50_ms": 121,
+    "p95_ms": 1702,
+    "chat_tokens_reported": 280,
+    "embedding_queries": 8,
+    "failures": [],
+    "sources_ok": [
+      11,
+      11
+    ],
+    "tools_ok": [
+      11,
+      11
+    ],
+    "answer_ok": [
+      11,
+      11
+    ],
+    "hit_at_3": [
+      7,
+      7
+    ]
+  },
+  "rows": [
+    {
+      "case": "status",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 0,
+      "http": 200,
+      "state": "done",
+      "cited": [],
+      "retrieved": [],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 1702
+    },
+    {
+      "case": "compound",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "pending",
+      "cited": [
+        "logistics-v2.md#1"
+      ],
+      "retrieved": [
+        "logistics-v2.md#1",
+        "logistics-v2.md#3",
+        "logistics-v2.md#4"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 231
+    },
+    {
+      "case": "reason",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 0,
+      "http": 200,
+      "state": "clarify",
+      "cited": [],
+      "retrieved": [],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 55
+    },
+    {
+      "case": "resume",
+      "pass": true,
+      "chat_tokens": 40,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "pending",
+      "cited": [
+        "logistics-v2.md#1"
+      ],
+      "retrieved": [
+        "logistics-v2.md#1",
+        "logistics-v2.md#3",
+        "logistics-v2.md#4"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 210
+    },
+    {
+      "case": "denied",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 0,
+      "http": 200,
+      "state": "done",
+      "cited": [],
+      "retrieved": [],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 71
+    },
+    {
+      "case": "recent",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "done",
+      "cited": [
+        "logistics-v2.md#1"
+      ],
+      "retrieved": [
+        "logistics-v2.md#1",
+        "logistics-v2.md#3",
+        "logistics-v2.md#4"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 121
+    },
+    {
+      "case": "delivered",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "done",
+      "cited": [
+        "logistics-v2.md#1"
+      ],
+      "retrieved": [
+        "logistics-v2.md#1",
+        "logistics-v2.md#3",
+        "logistics-v2.md#4"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 128
+    },
+    {
+      "case": "damage",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "pending",
+      "cited": [
+        "logistics-v2.md#2"
+      ],
+      "retrieved": [
+        "logistics-v2.md#2"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 125
+    },
+    {
+      "case": "return",
+      "pass": true,
+      "chat_tokens": 40,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "done",
+      "cited": [
+        "returns-v1.md#1"
+      ],
+      "retrieved": [
+        "returns-v1.md#1",
+        "service-v1.md#6"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 82
+    },
+    {
+      "case": "invoice",
+      "pass": true,
+      "chat_tokens": 40,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "done",
+      "cited": [
+        "service-v1.md#1"
+      ],
+      "retrieved": [
+        "service-v1.md#1"
+      ],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 82
+    },
+    {
+      "case": "unknown",
+      "pass": true,
+      "chat_tokens": 20,
+      "embedding_queries": 1,
+      "http": 200,
+      "state": "done",
+      "cited": [],
+      "retrieved": [],
+      "sources_ok": true,
+      "answer_ok": true,
+      "tools_ok": true,
+      "ms": 77
+    },
+    {
+      "case": "provider_error",
+      "pass": true,
+      "chat_tokens": 0,
+      "embedding_queries": 0,
+      "http": 503,
+      "ms": 481
+    }
+  ]
+}
